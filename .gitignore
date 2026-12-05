@@ -94,3 +94,6 @@ $RECYCLE.BIN/
 .env
 .env.local
 .env.*.local
+
+# Uploaded videos
+uploads/
