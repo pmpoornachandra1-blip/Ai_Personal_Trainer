@@ -1,111 +1,21 @@
-# Pose Estimation Web App
+# SmartCoach
 
-This project is a pose estimation application built using OpenCV and MediaPipe, designed to help users check their form while performing common gym exercises such as squats, push-ups, bench press, dips, pull-ups, and crunches. The application has been extended into a web app using Flask, allowing users to select exercises and receive real-time feedback on their form directly in their browser.
+SmartCoach is a browser-based exercise companion inspired by the team's project presentation. It uses MediaPipe Pose to estimate body landmarks, measures a joint angle, and counts a complete low-to-high movement cycle. Choose squat, bicep curl, push-up, shoulder press, or lunge; the app shows the working joint, rep count and simple movement cues, with optional speech.
 
-## Features
+## Run locally
 
-- **Real-time Pose Estimation**: Detects specific exercises using the MediaPipe Pose model.
-- **Exercise Selection**: Users can choose from various exercises like squats, push-ups, bench press, dips, pull-ups, and crunches.
-- **Visual Feedback**: Displays angles between joints and provides feedback on exercise form.
-- **Web Interface**: The application runs as a Flask web app, making it accessible via any web browser.
+1. Install Python 3.9 or newer and create a virtual environment: `python -m venv .venv`.
+2. Activate it (`source .venv/bin/activate` on macOS/Linux, or `.venv\Scripts\activate` on Windows).
+3. Install dependencies: `pip install -r requirements.txt`.
+4. Run `python main.py`, then open **http://127.0.0.1:5000/** in Chrome or Edge.
+5. Select an exercise and click **Start camera**. Allow camera access, stand far enough back for the working joints to be visible, and use a side view for best results. Reset between sets or when changing exercises.
 
-## Project Structure
+The browser downloads the MediaPipe library and model from jsDelivr, so an internet connection is required. Camera access requires localhost or HTTPS. Video is processed in the browser and is not sent to the Flask server. The app does not save workout history.
 
-```
-pose_estimation/
-│
-├── exercises/               # Package containing different exercise detection modules
-│   ├── __init__.py          # Init file to make this directory a package
-│   ├── squat.py             # Module for squat detection
-│   ├── push_up.py           # Module for push-up detection
-│   ├── bench_press.py       # Module for bench press detection
-│   ├── dips.py              # Module for dips detection
-│   ├── pull_up.py           # Module for pull-up detection
-│   └── crunches.py          # Module for crunches detection
-│
-├── utils/                   # Utility functions
-│   ├── __init__.py
-│   ├── angle_calculation.py # Module for calculating angles
-│   └── visualization.py     # Module for drawing landmarks, angles, and feedback on frames
-│
-├── templates/               # HTML templates for the Flask web app
-│   └── index.html           # Main page with exercise selection
-│
-├── static/                  # Static files (CSS, images, etc.)
-│   └── style.css            # Custom styles for the web app
-│
-├── main.py                  # Main script to run the Flask web app
-├── requirements.txt         # List of dependencies
-└── README.md                # Project documentation
-```
+## How it works and limitations
 
-## Installation
+The tracker chooses the more visible side and applies a smoothed angle and two thresholds to count repetitions. This is a simple heuristic, not automatic exercise recognition or a validated assessment of correct form. The user selects the exercise; camera angle, occlusion, body proportions and lighting can affect counts. Cues are general and cannot detect every form error. This is an educational prototype, not medical advice or a substitute for a qualified trainer; stop if you feel pain.
 
-### Prerequisites
+## Project background
 
-- Python 3.x
-- pip (Python package installer)
-- OpenCV
-- MediaPipe
-- Flask
-
-### Setting Up the Project
-
-1. **Clone the repository**:
-
-   ```bash
-   git clone https://github.com/yourusername/pose-estimation-webapp.git
-   cd pose-estimation-webapp
-   ```
-
-2. **Create a virtual environment**:
-
-   ```bash
-   python -m venv pose_estimation_env
-   source pose_estimation_env/bin/activate  # On Windows use: pose_estimation_env\Scripts\activate
-   ```
-
-3. **Install dependencies**:
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Run the application**:
-
-   ```bash
-   python main.py
-   ```
-
-5. **Access the web app**:
-
-   Open your browser and go to `http://127.0.0.1:5000/`.
-
-## Usage
-
-1. Open the web app in your browser.
-2. Select the exercise you want to perform.
-3. Start performing the exercise in front of your webcam.
-4. The app will display real-time feedback on your form, including joint angles and suggestions.
-
-## Customization
-
-### Adding New Exercises
-
-To add a new exercise:
-
-1. Create a new module in the `exercises/` directory, similar to the existing ones (e.g., `new_exercise.py`).
-2. Implement the detection logic for the new exercise.
-3. Update the `detect_exercise` function in `main.py` to include the new exercise.
-
-### Customizing the Web Interface
-
-You can customize the appearance of the web app by editing the `style.css` file in the `static/` directory and the `index.html` file in the `templates/` directory.
-
-## Contributing
-
-Contributions are welcome! If you have ideas for improvements or new features, feel free to open an issue or submit a pull request.
-
-## License
-
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+This builds on the existing `Ai_Personal_Trainer` repository and its joint-angle exercise modules, adapting the same basic calculations for in-browser analysis and adding a new interface, rep counter, voice cues, and visibility guidance. The earlier Python exercise modules are retained as reference; they are not used by the browser coach. The original README referenced [siddarthpatil/Ai_Personal_Trainer](https://github.com/siddarthpatil/Ai_Personal_Trainer) and stated MIT licensing, but no upstream license file was available when checked; verify rights before redistribution. MediaPipe is provided separately by Google under its own license.

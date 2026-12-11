@@ -1,3 +1,1 @@
-Flask
-opencv-python
-mediapipe
+Flask>=3.0,<4

@@ -1,35 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pose Estimation App</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<body>
-    <h1>Pose Estimation Exercise Selector</h1>
-    <form id="exercise-form">
-        <label for="exercise">Select Exercise:</label>
-        <select id="exercise" name="exercise">
-            <option value="squat">Squat</option>
-            <option value="pushup">Push Up</option>
-            <option value="benchpress">Bench Press</option>
-            <option value="dips">Dips</option>
-            <option value="pullup">Pull Up</option>
-            <option value="crunches">Crunches</option>
-        </select>
-        <button type="submit">Start Exercise</button>
-    </form>
-
-    <div id="upload-section" style="margin-bottom: 16px;">
-        <label for="video-upload">Or Upload a Video:</label>
-        <input type="file" id="video-upload" accept="video/*">
-        <button type="button" id="use-webcam-btn">Use Webcam</button>
-        <p id="status-msg" style="color: #555; font-size: 14px;"></p>
-    </div>
-
-    <h2>Live Video Feed:</h2>
-    <img src="{{ url_for('video_feed') }}?exercise=squat" width="640" height="480" id="video-feed" alt="Video Feed">
-    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101a19"><title>SmartCoach | Your movement companion</title><link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"></head>
+<body><header><a class="brand" href="/"><span class="brand-icon">S<span>✳</span></span><span>SMART<span class="brand-light">COACH</span><small>MOVE WITH PURPOSE</small></span></a><span class="header-note"><i></i> YOUR PERSONAL MOVEMENT STUDIO</span><span class="header-tag">BETA / 01</span></header>
+<main><section class="intro"><div><p class="eyebrow">YOUR SPACE TO MOVE BETTER</p><h1>Good form.<br><em>Stronger you.</em></h1><p class="lead">A little guidance goes a long way. Track your movement, count your reps, and build confidence one set at a time.</p></div><div class="intro-side"><div class="asterisk">✳</div><p>SHOW UP FOR<br><strong>YOURSELF.</strong></p><span>LET’S GET MOVING</span></div></section>
+<section class="workspace"><div class="section-head"><div><p class="eyebrow">YOUR WORKOUT SPACE</p><h2>Let’s get to work <span>↗</span></h2></div><p>Set up your camera, choose a movement,<br>and start your session.</p></div>
+<div class="grid"><div class="camera-card"><div class="camera-top"><span><i></i> LIVE STUDIO</span><span id="camera-status">CAMERA OFF</span></div><div class="viewport"><video id="video" playsinline muted></video><canvas id="overlay"></canvas><div class="empty" id="empty"><div class="viewfinder">✳</div><strong>Your space is ready</strong><p>Turn on your camera to see<br>your movement in real time.</p><button class="primary" id="start">Start camera <span>↗</span></button><small>Camera access stays on this device</small></div></div><div class="camera-bottom"><span><span class="tiny-dot"></span> <span id="tracking">WAITING FOR CAMERA</span></span><button id="stop" class="text-button" disabled>Stop camera</button></div></div>
+<aside><div class="panel movement"><div class="panel-title"><div><p class="eyebrow">01 / SELECT MOVEMENT</p><h3>What are we training?</h3></div><span>✳</span></div><label for="exercise">Exercise</label><select id="exercise"><option value="squat">Squat</option><option value="curl">Bicep curl</option><option value="pushup">Push-up</option><option value="press">Shoulder press</option><option value="lunge">Lunge</option></select><p id="tip" class="tip"></p></div><div class="panel session"><div class="panel-title"><div><p class="eyebrow">02 / YOUR SESSION</p><h3>Every rep counts.</h3></div><span>◌</span></div><div class="stats"><div><strong id="reps">00</strong><small>REPETITIONS</small></div><div><strong id="angle">—</strong><small>JOINT ANGLE</small></div></div><div class="feedback"><span>LIVE COACHING</span><p id="feedback" aria-live="polite">Start the camera and step into view.</p></div><div class="controls"><label class="toggle"><input type="checkbox" id="voice"><span></span> Voice cues</label><button class="text-button" id="reset">Reset session ↺</button></div></div></aside></div>
+<div class="below"><div><span>✳</span><p><strong>Make room to move.</strong> Position the camera so your full body is visible. A side view works best for most movements.</p></div><div><span>↗</span><p><strong>Progress, not perfection.</strong> These are general movement cues, not medical advice. Stop if you feel pain.</p></div></div></section></main><footer><strong>SMARTCOACH <span>✳</span></strong><p>BUILT FOR THE WORK YOU PUT IN.</p><span>MOVE WELL / FEEL STRONG</span></footer>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script><script src="{{ url_for('static', filename='js/script.js') }}"></script></body></html>
