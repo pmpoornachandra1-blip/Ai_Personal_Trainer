@@ -1,6 +1,6 @@
 # SmartCoach
 
-SmartCoach is a browser-based exercise companion inspired by the team's project presentation. It uses MediaPipe Pose to estimate body landmarks, measures a joint angle, and counts a complete low-to-high movement cycle. Choose squat, bicep curl, push-up, shoulder press, or lunge; the app shows the working joint, rep count and simple movement cues, with optional speech.
+SmartCoach is a browser-based exercise companion inspired by the team's project presentation. It uses MediaPipe Pose to estimate body landmarks, measures a joint angle, and counts a complete low-to-high movement cycle. Choose squat, bicep curl, push-up, shoulder press, or lunge; the app shows the working joint, rep count and simple movement cues, with optional speech. Use **Test voice** to check your browser audio before a workout.
 
 ## Run locally
 
@@ -10,7 +10,7 @@ SmartCoach is a browser-based exercise companion inspired by the team's project 
 4. Run `python main.py`, then open **http://127.0.0.1:5000/** in Chrome or Edge.
 5. Select an exercise, then click **Start camera** and allow access, or choose **Choose a video** to use a local MP4 or WebM file. Keep the working joints visible, and use a side view for best results. Video controls allow pause and replay; seeking resets the repetition count. Reset between sets or when changing exercises. If camera access stays pending, check browser permissions or try Chrome or Edge on localhost.
 
-The browser downloads the MediaPipe library and model from jsDelivr, so an internet connection is required. Camera access requires localhost or HTTPS. Video is processed in the browser and is not sent to the Flask server. The app does not save workout history.
+The browser downloads the MediaPipe library and model from jsDelivr, so an internet connection is required. Camera access requires localhost or HTTPS. The camera preview shows the frames analyzed by the faster pose model so that the overlay remains aligned; on slower devices this can make the preview less fluid. Video is processed in the browser and is not sent to the Flask server. The app does not save workout history.
 
 ## How it works and limitations
 

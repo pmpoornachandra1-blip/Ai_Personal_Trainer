@@ -16,11 +16,23 @@ function angle(a,b,c) {
   let d = Math.abs((u-v)*180/Math.PI); return d > 180 ? 360-d : d;
 }
 function reset() {count=0; phase='waiting'; smooth=null; $('reps').textContent='00'; $('angle').textContent='—'; $('feedback').textContent=running ? 'Step into view to begin.' : 'Start your camera or choose a video.';}
+function speakCue(message, force=false) {
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+    $('voice-status').textContent='Voice is unavailable in this browser.'; return;
+  }
+  if (!force && (!$('voice').checked || Date.now()-lastVoice < 2500)) return;
+  try {
+    const utterance = new SpeechSynthesisUtterance(message);
+    utterance.onstart = () => { $('voice-status').textContent='Speaking…'; };
+    utterance.onend = () => { $('voice-status').textContent='Voice ready'; };
+    utterance.onerror = () => { $('voice-status').textContent='Voice could not play. Check sound and browser settings.'; };
+    speechSynthesis.cancel(); speechSynthesis.speak(utterance); lastVoice=Date.now();
+    $('voice-status').textContent='Voice requested';
+  } catch (error) { $('voice-status').textContent='Voice could not start. Try Chrome or Edge.'; }
+}
 function feedback(message, speak=false) {
   $('feedback').textContent=message;
-  if (speak && $('voice').checked && 'speechSynthesis' in window && Date.now()-lastVoice>9000) {
-    speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(message)); lastVoice=Date.now();
-  }
+  if (speak) speakCue(message);
 }
 const connections = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[28,30],[30,32]];
 function drawPose(lm) {
@@ -37,8 +49,11 @@ function drawPose(lm) {
 }
 function onResults(results) {
   if (!running) return;
-  canvas.width=video.videoWidth || 640; canvas.height=video.videoHeight || 480;
+  const w=video.videoWidth || 640, h=video.videoHeight || 480;
+  if(canvas.width!==w || canvas.height!==h) { canvas.width=w; canvas.height=h; }
   ctx.clearRect(0,0,canvas.width,canvas.height);
+  // Display the exact camera frame used for inference, keeping joints aligned.
+  if(source==='camera' && results.image) ctx.drawImage(results.image,0,0,w,h);
   const lm=results.poseLandmarks, config=exercises[$('exercise').value];
   if (!lm) { $('tracking').textContent='NO PERSON DETECTED'; $('angle').textContent='—'; phase='waiting'; smooth=null; feedback('Step back until your body is visible.'); return; }
   drawPose(lm);
@@ -47,7 +62,7 @@ function onResults(results) {
   const ids=visibility(left)>=visibility(right)?left:right;
   if (visibility(ids)<0.35) { $('tracking').textContent='MOVE INTO VIEW'; $('angle').textContent='—'; phase='waiting'; smooth=null; feedback('Person detected. Move back so the exercise joints are visible.'); return; }
   $('tracking').textContent='POSE DETECTED';
-  const value=angle(...ids.map(i=>lm[i])); smooth=smooth===null?value:0.75*smooth+0.25*value;
+  const value=angle(...ids.map(i=>lm[i])); smooth=smooth===null?value:0.55*smooth+0.45*value;
   $('angle').textContent=Math.round(smooth)+'°';
   // A full low-to-high cycle counts once; selecting a movement resets the state.
   if (smooth < config.low) phase='low';
@@ -79,7 +94,7 @@ function initPose() {
   if (typeof Pose === 'undefined') throw new Error('Pose library could not load. Check your internet connection and refresh.');
   if (!pose) {
     pose = new Pose({locateFile:file=>`https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${file}`});
-    pose.setOptions({modelComplexity:1,smoothLandmarks:true,minDetectionConfidence:0.5,minTrackingConfidence:0.5});
+    pose.setOptions({modelComplexity:0,smoothLandmarks:false,minDetectionConfidence:0.5,minTrackingConfidence:0.5});
     pose.onResults(onResults);
   } else { pose.reset(); }
 }
@@ -105,7 +120,7 @@ async function start() {
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access needs localhost or HTTPS in a supported browser.');
     initPose();
-    const pending = navigator.mediaDevices.getUserMedia({video:true,audio:false});
+    const pending = navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}},audio:false});
     pending.then(s => { if (expired || token !== generation) s.getTracks().forEach(t=>t.stop()); },()=>{});
     const acquired = await Promise.race([pending, new Promise((_, reject)=>{timer=setTimeout(()=>{expired=true;reject(new Error('Camera request timed out. Check the browser permission prompt or try Chrome or Edge.'));},15000);})]);
     if (token !== generation) { acquired.getTracks().forEach(t=>t.stop()); return; }
@@ -132,6 +147,8 @@ function stop() {
   $('camera-status').textContent='CAMERA OFF';$('tracking').textContent='WAITING FOR INPUT';
   if('speechSynthesis' in window)speechSynthesis.cancel();
 }
+$('test-voice').addEventListener('click',()=>{ $('voice').checked=true; speakCue('Voice coach is ready. Let’s get moving.',true); });
+$('voice').addEventListener('change',()=>{ if(!$('voice').checked){if('speechSynthesis' in window)speechSynthesis.cancel(); $('voice-status').textContent='Voice off';} else {speakCue('Voice coach is ready.',true);} });
 $('start').addEventListener('click',start);$('stop').addEventListener('click',stop);$('reset').addEventListener('click',reset);
 $('video-upload').addEventListener('change', event => {const file=event.target.files[0];event.target.value='';openVideo(file);});
 video.addEventListener('seeking',()=>{if(running && source==='file') reset();});
