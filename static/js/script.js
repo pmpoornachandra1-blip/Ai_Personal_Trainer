@@ -54,7 +54,7 @@ async function start() {
     if (!pose) {pose=new Pose({locateFile:file=>`https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${file}`});pose.setOptions({modelComplexity:1,smoothLandmarks:true,minDetectionConfidence:0.5,minTrackingConfidence:0.5});pose.onResults(onResults);}
     running=true;const token=++generation; $('empty').hidden=true; $('stop').disabled=false; $('camera-status').textContent='CAMERA ON'; $('tracking').textContent='LOOKING FOR YOU'; reset(); loop(token);
   } catch(e) {if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;feedback(e.message || 'Camera access failed. Check your browser permissions.');}
-  finally {$('start').disabled=false;$('start').innerHTML='Start camera <span>↗</span>';}
+  finally {$('start').disabled=false;$('start').innerHTML='Start camera <span aria-hidden="true">●</span>';}
 }
 function stop() {running=false;generation++;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);$('empty').hidden=false;$('stop').disabled=true;$('camera-status').textContent='CAMERA OFF';$('tracking').textContent='WAITING FOR CAMERA';if('speechSynthesis' in window)speechSynthesis.cancel();}
 $('start').addEventListener('click',start);$('stop').addEventListener('click',stop);$('reset').addEventListener('click',reset);
