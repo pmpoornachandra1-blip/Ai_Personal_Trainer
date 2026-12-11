@@ -8,7 +8,7 @@ SmartCoach is a browser-based exercise companion inspired by the team's project 
 2. Activate it (`source .venv/bin/activate` on macOS/Linux, or `.venv\Scripts\activate` on Windows).
 3. Install dependencies: `pip install -r requirements.txt`.
 4. Run `python main.py`, then open **http://127.0.0.1:5000/** in Chrome or Edge.
-5. Select an exercise and click **Start camera**. Allow camera access, stand far enough back for the working joints to be visible, and use a side view for best results. Reset between sets or when changing exercises.
+5. Select an exercise, then click **Start camera** and allow access, or choose **Choose a video** to use a local MP4 or WebM file. Keep the working joints visible, and use a side view for best results. Video controls allow pause and replay; seeking resets the repetition count. Reset between sets or when changing exercises. If camera access stays pending, check browser permissions or try Chrome or Edge on localhost.
 
 The browser downloads the MediaPipe library and model from jsDelivr, so an internet connection is required. Camera access requires localhost or HTTPS. Video is processed in the browser and is not sent to the Flask server. The app does not save workout history.
 

@@ -8,14 +8,14 @@ const exercises = {
   lunge: {points: [23,25,27], low: 105, high: 155, lowName: 'Lower position', highName: 'Standing', tip: 'Side view · Keep your front leg visible and lower with control.', cue: 'Keep your front foot planted as you lower.'}
 };
 const $ = id => document.getElementById(id);
-let stream, pose, running = false, busy = false, count = 0, phase = 'waiting', smooth = null, lastVoice = 0, generation = 0;
+let stream, pose, running = false, busy = false, count = 0, phase = 'waiting', smooth = null, lastVoice = 0, generation = 0, videoUrl = null, source = null;
 const video = $('video'), canvas = $('overlay'), ctx = canvas.getContext('2d');
 function angle(a,b,c) {
   const ratio = (video.videoWidth || 1) / (video.videoHeight || 1);
   const u = Math.atan2(a.y-b.y,(a.x-b.x)*ratio), v = Math.atan2(c.y-b.y,(c.x-b.x)*ratio);
   let d = Math.abs((u-v)*180/Math.PI); return d > 180 ? 360-d : d;
 }
-function reset() {count=0; phase='waiting'; smooth=null; $('reps').textContent='00'; $('angle').textContent='—'; $('feedback').textContent=running ? 'Step into view to begin.' : 'Start the camera and step into view.';}
+function reset() {count=0; phase='waiting'; smooth=null; $('reps').textContent='00'; $('angle').textContent='—'; $('feedback').textContent=running ? 'Step into view to begin.' : 'Start your camera or choose a video.';}
 function feedback(message, speak=false) {
   $('feedback').textContent=message;
   if (speak && $('voice').checked && 'speechSynthesis' in window && Date.now()-lastVoice>9000) {
@@ -58,21 +58,84 @@ function onResults(results) {
   ctx.lineWidth=4;ctx.strokeStyle='#c9f369';ctx.fillStyle='#c9f369';ctx.beginPath();ids.forEach((i,n)=>{const p=lm[i]; if(n)ctx.lineTo(p.x*canvas.width,p.y*canvas.height);else ctx.moveTo(p.x*canvas.width,p.y*canvas.height)});ctx.stroke();
   ids.forEach(i=>{ctx.beginPath();ctx.arc(lm[i].x*canvas.width,lm[i].y*canvas.height,6,0,2*Math.PI);ctx.fill()});
 }
-async function loop(token) { if (!running || token!==generation) return; if (!busy && video.readyState>=2) {busy=true;try {await pose.send({image:video});} catch(e){console.error(e);stop();pose=null;feedback('Pose model could not start. Check your internet connection and try again.');$('camera-message').textContent='Pose model could not start. Check your internet connection and try again.';return;} finally{busy=false;}} if(running && token===generation) requestAnimationFrame(()=>loop(token)); }
+async function loop(token) {
+  if (!running || token !== generation) return;
+  if (!busy && video.readyState >= 2 && !video.paused && !video.ended) {
+    busy = true;
+    try { await pose.send({image:video}); }
+    catch (e) {
+      console.error(e);
+      if (token === generation) {
+        stop(); pose = null;
+        showError('Pose model could not start. Check your internet connection and try again.');
+      }
+      return;
+    } finally { busy = false; }
+  }
+  if (running && token === generation) requestAnimationFrame(() => loop(token));
+}
+function showError(message) { feedback(message); $('camera-message').textContent = message; }
+function initPose() {
+  if (typeof Pose === 'undefined') throw new Error('Pose library could not load. Check your internet connection and refresh.');
+  if (!pose) {
+    pose = new Pose({locateFile:file=>`https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${file}`});
+    pose.setOptions({modelComplexity:1,smoothLandmarks:true,minDetectionConfidence:0.5,minTrackingConfidence:0.5});
+    pose.onResults(onResults);
+  } else { pose.reset(); }
+}
+function begin(token, type) {
+  if (token !== generation) return;
+  source=type; running=true; $('empty').hidden=true; $('stop').disabled=false;
+  $('camera-status').textContent=type === 'camera' ? 'CAMERA ON' : 'VIDEO';
+  $('tracking').textContent='LOADING POSE MODEL';
+  video.classList.toggle('unmirrored',type === 'file'); canvas.classList.toggle('unmirrored',type === 'file');
+  reset(); loop(token);
+}
+function errorMessage(e) {
+  if (e.name === 'NotAllowedError' || e.name === 'SecurityError') return 'Camera permission was denied. Allow camera access in your browser settings and try again.';
+  if (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') return 'No compatible camera was found. Connect a camera or choose a video.';
+  if (e.name === 'NotReadableError') return 'The camera is busy or unavailable. Close other apps using it and try again.';
+  return e.message || 'Could not open the camera. Check permissions or choose a video.';
+}
 async function start() {
-  $('start').disabled=true; $('start').textContent='Starting…'; $('camera-message').textContent='Turn on your camera to see your movement in real time.';
+  stop(); const token = generation;
+  $('start').disabled=true; $('start').textContent='Waiting for camera…';
+  showError('Allow camera access if your browser asks. You can also choose a video.');
+  let timer, expired = false;
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access needs localhost or HTTPS in a supported browser.');
-    if (typeof Pose==='undefined') throw new Error('Pose library could not load. Check your internet connection and refresh.');
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
-    video.srcObject=stream; await video.play();
-    if (!pose) {pose=new Pose({locateFile:file=>`https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${file}`});pose.setOptions({modelComplexity:1,smoothLandmarks:true,minDetectionConfidence:0.5,minTrackingConfidence:0.5});pose.onResults(onResults);}
-    running=true;const token=++generation; $('empty').hidden=true; $('stop').disabled=false; $('camera-status').textContent='CAMERA ON'; $('tracking').textContent='LOADING POSE MODEL'; reset(); loop(token);
-  } catch(e) {if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;const message=e.name==='NotAllowedError' ? 'Camera permission was denied. Allow camera access in your browser and try again.' : e.name==='NotFoundError' ? 'No camera was found. Connect a camera and try again.' : (e.message || 'Camera access failed. Check your browser permissions.'); feedback(message); $('camera-message').textContent=message;}
-  finally {$('start').disabled=false;$('start').innerHTML='Start camera <span aria-hidden="true">●</span>';}
+    initPose();
+    const pending = navigator.mediaDevices.getUserMedia({video:true,audio:false});
+    pending.then(s => { if (expired || token !== generation) s.getTracks().forEach(t=>t.stop()); },()=>{});
+    const acquired = await Promise.race([pending, new Promise((_, reject)=>{timer=setTimeout(()=>{expired=true;reject(new Error('Camera request timed out. Check the browser permission prompt or try Chrome or Edge.'));},15000);})]);
+    if (token !== generation) { acquired.getTracks().forEach(t=>t.stop()); return; }
+    stream=acquired; video.controls=false; video.srcObject=stream; await video.play();
+    begin(token,'camera');
+  } catch(e) { if (token === generation) { stop(); showError(errorMessage(e)); } }
+  finally {clearTimeout(timer); $('start').disabled=false; $('start').innerHTML='Start camera <span aria-hidden="true">●</span>';}
 }
-function stop() {running=false;generation++;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);$('empty').hidden=false;$('stop').disabled=true;$('camera-status').textContent='CAMERA OFF';$('tracking').textContent='WAITING FOR CAMERA';if('speechSynthesis' in window)speechSynthesis.cancel();}
+async function openVideo(file) {
+  if (!file) return;
+  stop(); const token=generation;
+  try {
+    initPose(); videoUrl=URL.createObjectURL(file); video.srcObject=null; video.src=videoUrl; video.controls=true;
+    await video.play();
+    begin(token,'file');
+  } catch(e) { if(token===generation){stop();showError('Could not play this video. Try an MP4 or WebM file in Chrome or Edge.');} }
+}
+function stop() {
+  running=false; generation++; source=null;
+  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
+  video.pause();video.srcObject=null;video.removeAttribute('src');video.load();video.controls=false;
+  if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=null;
+  ctx.clearRect(0,0,canvas.width,canvas.height);$('empty').hidden=false;$('stop').disabled=true;
+  $('camera-status').textContent='CAMERA OFF';$('tracking').textContent='WAITING FOR INPUT';
+  if('speechSynthesis' in window)speechSynthesis.cancel();
+}
 $('start').addEventListener('click',start);$('stop').addEventListener('click',stop);$('reset').addEventListener('click',reset);
+$('video-upload').addEventListener('change', event => {const file=event.target.files[0];event.target.value='';openVideo(file);});
+video.addEventListener('seeking',()=>{if(running && source==='file') reset();});
+video.addEventListener('ended',()=>{if(source==='file'){$('tracking').textContent='VIDEO COMPLETE';feedback('Video complete. Replay it or stop the session.');}});
 $('exercise').addEventListener('change',()=>{$('tip').textContent=exercises[$('exercise').value].tip;reset();});
 $('tip').textContent=exercises.squat.tip;
 window.addEventListener('beforeunload',stop);
